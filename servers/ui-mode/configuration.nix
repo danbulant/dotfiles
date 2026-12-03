@@ -415,7 +415,14 @@
     magicOrExtension = ''\x7fELF....AI\x02'';
   };
 
+  services.gvfs.enable = true;
+  services.udisks2.enable = true;
+
   environment.systemPackages = with pkgs; [
+    udisks
+    solaar
+    piper
+    logitech-udev-rules
     exfat
     exfatprogs
     git
