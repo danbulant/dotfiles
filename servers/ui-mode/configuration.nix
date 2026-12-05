@@ -330,7 +330,6 @@
     builtins.readFile "${pkgs.kdePackages.plasma-workspace}/etc/xdg/menus/plasma-applications.menu";
 
   programs.hyprlock.enable = true;
-  services.hypridle.enable = true;
   programs.gamemode.enable = true;
   programs.fish.enable = true;
   # Fix dynamic binaries from outside of nix
@@ -376,6 +375,10 @@
     # b: Reboot the system.
     kernel.sysctl."kernel.sysrq" = 1;
 
+    # Default (LTS) kernel lacks newer hardware support, e.g. the Logitech
+    # Lightspeed c547 receiver in hid-logitech-dj (added in 6.19).
+    kernelPackages = pkgs.linuxPackages_latest;
+
     kernelParams = [
       "delayacct"
       "initcall_blacklist=sysfb_init"
@@ -417,11 +420,33 @@
 
   services.gvfs.enable = true;
   services.udisks2.enable = true;
+  services.ratbagd = {
+    enable = true;
+    # 0.18 lacks the G502 X PLUS device file and its G502X_PLUS/INDEX_OFFSET quirks.
+    package = pkgs.libratbag.overrideAttrs (old: {
+      version = "0.18-unstable-2026-11-22";
+      src = pkgs.fetchFromGitHub {
+        owner = "libratbag";
+        repo = "libratbag";
+        rev = "1aec93b2f81036014063fb8a9ac194a1c71bdec8";
+        hash = "sha256-DzDe8ErX5ylWB2WEorrG1Q9jELQYQX+3K8Z10AfJGiU=";
+      };
+    });
+  };
 
   environment.systemPackages = with pkgs; [
     udisks
     solaar
-    piper
+    # 0.8 lacks the G502 X PLUS image.
+    (piper.overrideAttrs (old: {
+      version = "0.8-unstable-2026-11-22";
+      src = fetchFromGitHub {
+        owner = "libratbag";
+        repo = "piper";
+        rev = "341be18240b2af3b99189902e6850ffe358b811c";
+        hash = "sha256-R5qMdv+Mwxe/OHI0YMN3HtvrZDKM1WAlYzIkUQ28HP8=";
+      };
+    }))
     logitech-udev-rules
     exfat
     exfatprogs

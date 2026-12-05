@@ -169,7 +169,6 @@ in
       fuzzel
       translate-shell
       hyprpicker
-      hypridle
       hyprwayland-scanner
       hyprcursor
       material-symbols
