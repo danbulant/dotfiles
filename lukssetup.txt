@@ -1,0 +1,118 @@
+LUKS root encryption for Fern (in-place, LUKS2)
+===============================================
+
+Layout (nvme0n1, 1.8T):
+  p1  2G     vfat   /boot (ESP)               stays unencrypted
+  p2  1.4T   btrfs  /  (subvol @)              -> gets encrypted in place
+       partuuid 334da65a-652b-4bf7-bbaf-28ec4f023900
+  p3-p5      Windows (MSR, NTFS, recovery)    DO NOT TOUCH
+  p6  14.6G  swap                             -> random key each boot (no hibernate)
+       partuuid eee655db-2cc1-4215-a357-e64bdcaab2e6
+sda1 7.3T btrfs /media/large                  unchanged
+
+Nix side: servers/fern/hardware-configuration.nix has `rootOnLuks = false;`.
+Setting it to true adds the LUKS device, encrypted swap, and SSH unlock in
+the initrd (port 2224, key danbulant@gmail.com from ~/.ssh/authorized_keys).
+Never boot a generation built with `true` while p2 is still plain btrfs.
+(If it happens anyway: pick the previous generation in the systemd-boot menu.)
+
+
+0. Backups
+----------
+Done by script as dan (log: /tmp/claude-1000/-home-dan-projects-dotfiles/40c85c86-ec96-498f-b82d-b585068c20f9/scratchpad/backup.log):
+  ~/Downloads -> /media/large/Downloads   (merged, nothing deleted)
+  ~/games     -> /media/large/games
+  ~/Grabber   -> /media/large/Grabber
+  ~/Music     -> /media/large/Music
+  ~/Pictures  -> /media/large/photos/Pictures
+  rest of ~   -> /media/large/backups/fern-pre-luks-2026-12-05/home
+     without: .cache, Trash, Steam steamapps/{common,shadercache,downloading,temp},
+     .npm, .bun cache, go/pkg/mod, .cargo/registry, .gradle/caches
+     (Steam games are reinstallable; compatdata with Proton saves IS copied.)
+
+Still needed, as root (system state isn't readable by dan):
+  B=/media/large/backups/fern-pre-luks-2026-12-05
+  sudo systemctl stop docker incus          # consistent copies
+  sudo du -xsh /var/lib/* | sort -h | tail  # check sizes first
+  sudo rsync -aHAX -x /var/lib/ $B/var-lib/
+  sudo rsync -aHAX /etc/ssh /etc/NetworkManager /etc/secrets /root $B/etc-root/
+  # incus storage pool is a separate mount, -x skips it; export instances:
+  #   sudo incus export <name> $B/incus-<name>.tar.gz
+  sudo systemctl start docker incus
+
+The encryption is in place, so the backup is insurance, not part of the
+procedure. Don't skip it anyway.
+
+
+1. Initrd SSH host key (on the running system)
+----------------------------------------------
+This key ends up unencrypted on /boot, so it must be a separate key, not
+the real host key.
+  sudo mkdir -p /etc/secrets/initrd
+  sudo ssh-keygen -t ed25519 -N "" -f /etc/secrets/initrd/ssh_host_ed25519_key
+
+
+2. Build the LUKS-enabled generation (on the running system)
+------------------------------------------------------------
+  edit servers/fern/hardware-configuration.nix: rootOnLuks = true;
+  sudo nixos-rebuild boot --flake .#fern
+Use `boot`, not `switch`. This only makes it the default for the next boot,
+which you take after the encryption.
+
+
+3. Shrink btrfs by 32 MiB (room for the LUKS2 header)
+-----------------------------------------------------
+  sudo btrfs filesystem resize -32M /
+  sudo btrfs filesystem show /        # fs size should now be 32M under the partition
+Root is 99% full (~28G free). That's enough for this, but don't fill it in between.
+
+
+4. Boot a NixOS live USB and encrypt
+------------------------------------
+  lsblk -o NAME,SIZE,FSTYPE,PARTUUID       # confirm p2 has partuuid 334da65a-...
+  sudo cryptsetup reencrypt --encrypt --type luks2 --reduce-device-size 32M /dev/nvme0n1p2
+Passphrase: use plain ASCII. The initrd console may not have your keyboard layout.
+This takes one full read and write of 1.4T, roughly 15-40 minutes on NVMe.
+If it's interrupted (power loss etc.), resume with:
+  sudo cryptsetup reencrypt --resume-only /dev/nvme0n1p2
+
+Then verify, and back up the header (it's passphrase-protected, but keep it
+off-site and private):
+  sudo cryptsetup open /dev/nvme0n1p2 cryptroot
+  sudo mount -o subvol=@ /dev/mapper/cryptroot /mnt && ls /mnt/home/dan && sudo umount /mnt
+  sudo mkdir /media && sudo mount /dev/sda1 /media
+  sudo cryptsetup luksHeaderBackup /dev/nvme0n1p2 --header-backup-file /media/backups/fern-luks-header.img
+  sudo umount /media; sudo cryptsetup close cryptroot
+
+Optional second keyslot (recovery passphrase):
+  sudo cryptsetup luksAddKey /dev/nvme0n1p2
+
+
+5. Reboot into Fern
+-------------------
+The default generation (from step 2) asks for the passphrase:
+  - locally on the console, or
+  - over the LAN:  ssh -p 2224 root@192.168.1.230
+    You get the passphrase prompt directly; the session closes when boot continues.
+    Not over Tailscale: it isn't running in the initrd.
+    If the IP differs, check the router's DHCP leases (MAC of enp7s0).
+
+Check afterwards:
+  lsblk -f                         # nvme0n1p2 crypto_LUKS -> cryptroot btrfs /
+  sudo cryptsetup status cryptroot # discards enabled
+  swapon --show                    # /dev/mapper/... swap
+
+
+Fallback: step 2 wasn't done or didn't work
+-------------------------------------------
+From the live USB, after step 4:
+  sudo cryptsetup open /dev/nvme0n1p2 cryptroot
+  sudo mount -o subvol=@ /dev/mapper/cryptroot /mnt
+  sudo mount /dev/nvme0n1p1 /mnt/boot
+  (make sure rootOnLuks = true in /mnt/home/dan/projects/dotfiles/servers/fern/hardware-configuration.nix
+   and /mnt/etc/secrets/initrd/ssh_host_ed25519_key exists)
+  sudo nixos-install --root /mnt --no-root-passwd --no-channel-copy \
+       --flake path:/mnt/home/dan/projects/dotfiles#fern
+
+Rollback: restore from the HDD backups. cryptsetup can also decrypt in
+place (`cryptsetup reencrypt --decrypt`, see man cryptsetup-reencrypt).

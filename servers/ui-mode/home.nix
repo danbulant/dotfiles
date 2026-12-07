@@ -112,7 +112,8 @@ in
       inkscape
       osuAppImageNvidia
       unrar
-      wine
+      wineWow64Packages.stable
+      winetricks
       codexbar.packages.${pkgs.system}.default
       codex
       (kdePackages.qt6ct.overrideAttrs (oldAttrs: {
