@@ -220,7 +220,7 @@ in
 
   services.coolify-vm = {
     enable = true;
-    memoryMiB = 3072;
+    memoryMiB = 6144;
     vcpus = 2;
     cpuQuotaPercent = 150;
     dashboardDomain = "coolify.eisen.danbulant.cloud";
@@ -228,7 +228,7 @@ in
     dashboardPort = privateHttpPort;
     githubWebhookDomain = "coolify-hooks.apps.danbulant.cloud";
     # Eisen terminates public TLS; the VM receives HTTP only.
-    domains = [ "*.apps.eisen.danbulant.cloud" "*.apps.danbulant.cloud" "bv.badapple.cz" "www.bv.badapple.cz" ];
+    domains = [ "*.apps.eisen.danbulant.cloud" "*.apps.danbulant.cloud" "bv.badapple.cz" "www.bv.badapple.cz" "malleable.danbulant.cloud" "*.malleable.danbulant.cloud" ];
     tlsAtUpstream = false;
   };
 

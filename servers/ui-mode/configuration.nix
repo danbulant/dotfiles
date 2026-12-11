@@ -27,6 +27,7 @@
   ];
 
   virtualisation.incus.enable = true;
+  services.earlyoom.enable = true;
 
   nixpkgs.config.permittedInsecurePackages = [
     "olm-3.2.16"
@@ -228,6 +229,7 @@
       "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
       "rusic.cachix.org-1:WXMpGpamblLUiJtcoxBxGGGGwIcWxGPJBUxarLiqWmw="
       "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+      "colmena.cachix.org-1:7BzpDnjjH8ki2CT3f6GdOk7QAzPOl+1t3LvTLXqYcSg="
     ];
   };
 
@@ -431,6 +433,10 @@
         rev = "1aec93b2f81036014063fb8a9ac194a1c71bdec8";
         hash = "sha256-DzDe8ErX5ylWB2WEorrG1Q9jELQYQX+3K8Z10AfJGiU=";
       };
+      # nixpkgs backports upstream commit 1f4efda9, already included in this rev.
+      patches = builtins.filter (
+        p: !(pkgs.lib.hasInfix "1f4efda9553a5efbbd5be49def22f993ef1410ca" (toString p))
+      ) (old.patches or [ ]);
     });
   };
 
