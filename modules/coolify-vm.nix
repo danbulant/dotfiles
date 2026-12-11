@@ -277,6 +277,7 @@ in
           -drive "file=$seed,if=virtio,format=raw,readonly=on" \
           -nic ${escapeShellArg hostForwarding} \
           -device virtio-rng-pci \
+          -device virtio-balloon-pci,free-page-reporting=on \
           -display none \
           -serial stdio \
           -monitor unix:"$RUNTIME_DIRECTORY/monitor.sock",server=on,wait=off \

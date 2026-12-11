@@ -220,7 +220,7 @@ in
 
   services.coolify-vm = {
     enable = true;
-    memoryMiB = 6144;
+    memoryMiB = 4096;
     vcpus = 2;
     cpuQuotaPercent = 150;
     dashboardDomain = "coolify.eisen.danbulant.cloud";
@@ -1311,6 +1311,8 @@ in
     # i: SIGKILL all processes except PID 0.
     # b: Reboot the system.
     kernel.sysctl."kernel.sysrq" = 1;
+    kernel.sysctl."vm.swappiness" = 150;
+    kernel.sysctl."vm.page-cluster" = 0;
 
     swraid.enable = false;
 
@@ -1318,6 +1320,12 @@ in
       systemd-boot.enable = true;
       efi.canTouchEfiVariables = true;
     };
+  };
+
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
   };
 
   users.users.dan = {
