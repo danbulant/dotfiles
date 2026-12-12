@@ -1,0 +1,11 @@
+providers:
+  fern:
+    baseUrl: http://fern:8080/v1
+    api: openai-completions
+    auth: none
+    discovery:
+      type: openai-models-list
+    modelOverrides:
+      qwen4-35B-A3B:
+        contextWindow: 262144
+        maxTokens: 8192
