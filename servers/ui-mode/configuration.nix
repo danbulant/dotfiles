@@ -376,6 +376,10 @@
     # i: SIGKILL all processes except PID 0.
     # b: Reboot the system.
     kernel.sysctl."kernel.sysrq" = 1;
+    # Tuned for zram: prefer compressed RAM swap over dropping page cache,
+    # and don't read ahead on swap-in (zram has no seek cost).
+    kernel.sysctl."vm.swappiness" = 150;
+    kernel.sysctl."vm.page-cluster" = 0;
 
     # Default (LTS) kernel lacks newer hardware support, e.g. the Logitech
     # Lightspeed c547 receiver in hid-logitech-dj (added in 6.19).
@@ -405,6 +409,13 @@
     '';
   };
   boot.loader.timeout = 5;
+
+  # zram (prio 5) is used before disk swap (prio -1).
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+  };
 
   services.udev.extraRules = ''
     SUBSYSTEM=="usb", ATTR{idVendor}=="054c", GROUP="users", MODE="0660"

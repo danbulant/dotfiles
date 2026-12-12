@@ -71,7 +71,7 @@ in
 {
   imports = [
     ./dotfiles.nix
-    omp.homeManagerModules.default
+    #omp.homeManagerModules.default
     zen-browser.homeModules.beta
     dux-shell.homeModules.default
     dux-search.homeModules.default
@@ -97,7 +97,7 @@ in
       clang-tools
       prusa-slicer
       usbtree
-      jetbrains.idea
+      # jetbrains.idea
       pulseview
       art
       darktable
@@ -453,30 +453,30 @@ in
       serif = [ "Noto Serif" ];
     };
   };
-  # Merge only the LoC bar layout; keep OMP's other runtime settings writable.
-  home.activation.ompLocStatusLine = {
-    before = [ ];
-    after = [ "writeBoundary" "ompConfig" ];
-    data = ''
-      run ${config.programs.omp.package}/bin/omp config set statusLine.preset custom
-      run ${config.programs.omp.package}/bin/omp config set statusLine.leftSegments '["vim","model","mode","path","git","status","pr"]'
-      run ${config.programs.omp.package}/bin/omp config set statusLine.rightSegments '["session_name","token_total","cost","context_pct"]'
-      run ${config.programs.omp.package}/bin/omp config set statusLine.showHookStatus false
-    '';
-  };
+#  # Merge only the LoC bar layout; keep OMP's other runtime settings writable.
+#  home.activation.ompLocStatusLine = {
+#    before = [ ];
+#    after = [ "writeBoundary" "ompConfig" ];
+#    data = ''
+#      run ${config.programs.omp.package}/bin/omp config set statusLine.preset custom
+#      run ${config.programs.omp.package}/bin/omp config set statusLine.leftSegments '["vim","model","mode","path","git","status","pr"]'
+#      run ${config.programs.omp.package}/bin/omp config set statusLine.rightSegments '["session_name","token_total","cost","context_pct"]'
+#      run ${config.programs.omp.package}/bin/omp config set statusLine.showHookStatus false
+#    '';
+#  };
 
   programs = {
-    omp.enable = true;
-    omp.package = omp.packages.${system}.default.override (args: {
-      craneLib = args.craneLib // {
-        # Vendored jaq crates inherit lints; Crane strips them from the dummy workspace.
-        cleanCargoToml = params:
-          pkgs.lib.recursiveUpdate (args.craneLib.cleanCargoToml params) {
-            workspace.lints =
-              (builtins.fromTOML (builtins.readFile "${omp}/Cargo.toml")).workspace.lints;
-          };
-      };
-    });
+#    omp.enable = false;
+#    omp.package = omp.packages.${system}.default.override (args: {
+#      craneLib = args.craneLib // {
+#        # Vendored jaq crates inherit lints; Crane strips them from the dummy workspace.
+#        cleanCargoToml = params:
+#          pkgs.lib.recursiveUpdate (args.craneLib.cleanCargoToml params) {
+#            workspace.lints =
+#              (builtins.fromTOML (builtins.readFile "${omp}/Cargo.toml")).workspace.lints;
+#          };
+#      };
+#    });
     nix-monitor.enable = true;
     nix-monitor.rebuildCommand = [
       "bash"
@@ -516,9 +516,9 @@ in
 
       configFile.text = "source base-config.nu";
     };
-    vscode = {
-      enable = true;
-    };
+    # vscode = {
+    #   enable = true;
+    # };
     difftastic.enable = true;
     difftastic.git.enable = true;
     git = {

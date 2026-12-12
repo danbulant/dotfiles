@@ -54,6 +54,11 @@
       url = "github:schembriaiden/helium-browser-nix-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Built by pkgs/basalt for Fern's llama-swap. Pinned to the commit that was benchmarked.
+    basalt-src = {
+      url = "github:jesdga95/basalt/9b108f0ff2d6a756d18eb8d8ea1224cd489c5228";
+      flake = false;
+    };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # pcb2gcode was removed from unstable along with its GTK2-based gerbv dependency.
     nixpkgs-pcb.url = "https://channels.nixos.org/nixos-25.11/nixexprs.tar.xz";
@@ -239,12 +244,6 @@
               bun2nix.overlays.default
               desktopCompatibilityOverlay
               photoprismOverlay
-              (_final: prev: {
-                # The original output has unreadable Btrfs extents on Fern.
-                google-fonts = prev.google-fonts.overrideAttrs (old: {
-                  pname = "${old.pname}-fern";
-                });
-              })
             ];
             networking.hostName = "fern";
             imports = [ ./servers/fern/hardware-configuration.nix ];

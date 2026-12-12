@@ -5,6 +5,7 @@
   reenv,
   waydroid-script,
   waydroid-nvidia-nix,
+  basalt-src,
   ...
 }:
 
@@ -115,6 +116,30 @@ let
     exec ${clefPython}/bin/python ${../../pkgs/clef/server.py} \
       --model-dir /home/dan/models/Cloudflare/clef-flash "$@"
   '';
+  basalt = pkgs.callPackage ../../pkgs/basalt/package.nix { src = basalt-src; };
+  # Settings benchmarked on Fern (RTX 5070 12 GB): ~200 tok/s decode, ~12k tok/s prefill,
+  # 19.5 s to first token for a 240k-token prompt. Experts that don't fit in VRAM live in RAM.
+  basaltQwen4Config = pkgs.writers.writeJSON "basalt-qwen4.json" {
+    version = 2;
+    models = [
+      {
+        model = "/home/dan/models/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt";
+        alias = "qwen4-35B-A3B";
+        vision = "off";
+        max-running = 1;
+      }
+    ];
+    engine = {
+      kv = "int8";
+      max-context = 262144;
+      # Read the n-gram (PLE) table from the SSD instead of locking ~10.7 GiB of it in RAM.
+      ple-io = "direct";
+      # The expert tier takes free RAM above this; the default 2 GiB left the desktop swapping.
+      ram-reserve-mib = 4096;
+    };
+    # Defaults to a file beside the config, which is in the read-only store.
+    server.totals-file = "off";
+  };
   # Restic always encrypts; this intentionally public password needs no secret
   # provisioning and matches Eisen's local repository.
   eisenResticPassword = pkgs.writeText "eisen-restic-public-password" "restic-eisen-public\n";
@@ -337,16 +362,16 @@ in
       photoprism
       wl-clipboard
       blender
-      (android-studio.withSdk (
-        androidenv.composeAndroidPackages {
-          platformVersions = [ "35" ];
-          includeEmulator = true;
-          includeSystemImages = true;
-          systemImageTypes = [ "google_apis" ];
-          abiVersions = [ "x86_64" ];
-          includeNDK = "if-supported";
-        }
-      ).androidsdk)
+      # (android-studio.withSdk (
+      #   androidenv.composeAndroidPackages {
+      #     platformVersions = [ "35" ];
+      #     includeEmulator = true;
+      #     includeSystemImages = true;
+      #     systemImageTypes = [ "google_apis" ];
+      #     abiVersions = [ "x86_64" ];
+      #     includeNDK = "if-supported";
+      #   }
+      # ).androidsdk)
       nvitop
       cudaPackages.cuda_nvcc
       llama-cpp
@@ -426,6 +451,10 @@ in
           ttl = 300;
           # A decision model, not a chat/completions model.
           unlisted = true;
+        };
+        "qwen4-35B-A3B" = {
+          cmd = "${lib.getExe basalt} serve --config ${basaltQwen4Config} --host 127.0.0.1 --port \${PORT}";
+          checkEndpoint = "/health";
         };
         "qwen3.6-35B-A3B" = {
           cmd = "\${llama} -m /home/dan/.lmstudio/models/unsloth/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf";
