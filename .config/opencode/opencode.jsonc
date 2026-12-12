@@ -35,11 +35,11 @@
   },
 
   "provider": {
-    "lmstudio": {
+    "fern": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "LM Studio (local)",
       "options": {
-        "baseURL": "http://127.0.0.1:8080/v1",
+        "baseURL": "http://fern:8080/v1",
       },
       "models": {
         "gemma-4-26B-A4B": {
@@ -48,6 +48,13 @@
             "context": 130000,
             "output": 8192,
           },
+        },
+        "qwen4-35B-A3B": {
+          "name": "Qwen 4 35B A3B",
+          "limit": {
+             "context": 256000,
+             "output": 8192,
+          }
         },
         "qwen3.6-35B-A3B": {
           "name": "Qwen 3.6 35B A3B",
