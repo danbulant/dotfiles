@@ -2,6 +2,8 @@
 
 {
   nix.settings = {
+    # Build from source when Fern advertises a path but cannot serve its NAR.
+    fallback = true;
     substituters = lib.mkAfter [ "http://nix.fern.danbulant.cloud" ];
     trusted-public-keys = [ "fern:yuWzr5L8X9lNJhdBV1ksA97bm9S/F79ekodKXZSarig=" ];
   };
