@@ -71,7 +71,7 @@ in
 {
   imports = [
     ./dotfiles.nix
-    #omp.homeManagerModules.default
+    omp.homeManagerModules.default
     zen-browser.homeModules.beta
     dux-shell.homeModules.default
     dux-search.homeModules.default
@@ -466,7 +466,7 @@ in
 #  };
 
   programs = {
-#    omp.enable = false;
+    omp.enable = true;
 #    omp.package = omp.packages.${system}.default.override (args: {
 #      craneLib = args.craneLib // {
 #        # Vendored jaq crates inherit lints; Crane strips them from the dummy workspace.

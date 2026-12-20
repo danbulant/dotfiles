@@ -37,6 +37,7 @@
   environment.systemPackages = [
     nixpkgs-pcb.legacyPackages.${pkgs.stdenv.hostPlatform.system}.pcb2gcode
     (pkgs.callPackage ../../pkgs/flatcam/package.nix { })
+    (pkgs.callPackage ../../pkgs/baku/package.nix { })
   ];
 
   programs.steam.enable = true;
