@@ -329,6 +329,22 @@ in
   ];
   write_files = [
     {
+      # QEMU user networking always uses these addresses. Keep them static: if
+      # the guest stalls (e.g. during a heavy build), networkd can mark the link
+      # failed and stop renewing DHCP, which drops the address on lease expiry.
+      path = "/etc/systemd/network/10-netplan-enp0s2.network.d/50-static.conf";
+      permissions = "0644";
+      owner = "root:root";
+      content = ''
+        [Network]
+        DHCP=no
+        IPv6AcceptRA=no
+        Address=10.0.2.15/24
+        Gateway=10.0.2.2
+        DNS=10.0.2.3
+      '';
+    }
+    {
       path = "/usr/local/lib/coolify-vm/proxy-compose.yml";
       permissions = "0644";
       owner = "root:root";
@@ -348,6 +364,8 @@ in
     }
   ];
   runcmd = [
+    [ "networkctl" "reload" ]
+    [ "networkctl" "reconfigure" "enp0s2" ]
     [ "systemctl" "daemon-reload" ]
     [ "systemctl" "enable" "--now" "coolify-vm-bootstrap.service" ]
   ];

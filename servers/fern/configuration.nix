@@ -126,7 +126,9 @@ let
         model = "/home/dan/models/jesdga/Qwen4-35B-A3B-Basalt/Qwen4-35B-A3B-NVFP4.basalt";
         alias = "qwen4-35B-A3B";
         vision = "off";
-        max-running = 1;
+        # Slots for simultaneous requests; tested on Fern up to 16 with no errors and no extra memory.
+        # At 6 busy slots each still decodes ~90 tok/s (vs ~210 alone), ~1.8-2.2x the total throughput.
+        max-running = 6;
       }
     ];
     engine = {
@@ -137,8 +139,12 @@ let
       # The expert tier takes free RAM above this; the default 2 GiB left the desktop swapping.
       ram-reserve-mib = 4096;
     };
-    # Defaults to a file beside the config, which is in the read-only store.
-    server.totals-file = "off";
+    server = {
+      # Defaults to a file beside the config, which is in the read-only store.
+      totals-file = "off";
+      # basalt listens on 127.0.0.1 only; llama-swap forwards clients' Host (e.g. fern:8080).
+      allowed-host = "*";
+    };
   };
   # Restic always encrypts; this intentionally public password needs no secret
   # provisioning and matches Eisen's local repository.
