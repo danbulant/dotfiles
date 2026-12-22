@@ -83,6 +83,7 @@ in
     stateVersion = "25.11";
 
     packages = with pkgs; [
+      sshfs
       (callPackage ../../pkgs/deadlock-mod-manager/package.nix { })
       tor-browser
       t3code
