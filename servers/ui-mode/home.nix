@@ -71,6 +71,7 @@ in
 {
   imports = [
     ./dotfiles.nix
+    ../../modules/unified-desktop.nix
     omp.homeManagerModules.default
     zen-browser.homeModules.beta
     dux-shell.homeModules.default
@@ -83,6 +84,7 @@ in
     stateVersion = "25.11";
 
     packages = with pkgs; [
+      blender
       sshfs
       (callPackage ../../pkgs/deadlock-mod-manager/package.nix { })
       tor-browser
@@ -484,6 +486,8 @@ in
       "-c"
       "cd /home/dan/projects/dotfiles; nh os switch ."
     ];
+    # Prototype. Set to true and rebuild, then switch it with `unified-desktop on` and `off`.
+    unified-desktop.enable = true;
     zen-browser = {
       enable = true;
       extraPrefs = ''

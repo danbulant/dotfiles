@@ -1,0 +1,18 @@
+{
+  "id": "unifiedDesktop",
+  "name": "Unified Desktop",
+  "description": "One Zen-style sidebar for applications and sites, driving Hyprland and Zen Browser",
+  "version": "0.1.0",
+  "author": "dan",
+  "icon": "side_navigation",
+  "type": "composite",
+  "capabilities": ["daemon", "launcher", "widget"],
+  "components": {
+    "daemon": "./Daemon.qml",
+    "launcher": "./Launcher.qml",
+    "widget": "./BarWidget.qml"
+  },
+  "trigger": "",
+  "settings": "./Settings.qml",
+  "permissions": ["settings_read", "settings_write"]
+}

@@ -221,3 +221,10 @@ require("dms/layout")
 require("dms/binds-user")
 require("dms/windowrules")
 require("dms/input")
+
+-- Unified desktop prototype, off unless `unified-desktop on` created its flag file.
+local unifiedFlag = io.open((os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/unified-desktop/enabled")
+if unifiedFlag then
+    unifiedFlag:close()
+    require("unified")
+end

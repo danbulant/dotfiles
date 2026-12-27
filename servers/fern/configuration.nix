@@ -171,6 +171,15 @@ in
     serviceConfig.RestartSec = "10s";
   };
 
+  # Let the board's SP5100 TCO watchdog reset Fern if it freezes, since it has
+  # no remote power control. Only catches hangs that stop PID 1 or the final
+  # shutdown stage, not individual stuck processes. Needs
+  # watchdog.stop_on_reboot=0 below to cover drivers hanging during reboot.
+  systemd.settings.Manager = {
+    RuntimeWatchdogSec = "60s";
+    RebootWatchdogSec = "5min";
+  };
+
   services.hardware.openrgb.enable = true;
 
   # Match the GUI's "Lights Off" action: Direct mode writes black to every
@@ -322,6 +331,9 @@ in
       "nvidia_drm.fbdev=1"
       "nvidia_drm.modeset=1"
       "module_blacklist=i915"
+      # sp5100_tco otherwise stops right before device shutdown, which is where
+      # a wedged nvidia driver blocks (open-gpu-kernel-modules #1307, #1558).
+      "watchdog.stop_on_reboot=0"
       "delayacct"
       "initcall_blacklist=sysfb_init"
       "boot.shell_on_fail"
