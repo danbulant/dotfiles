@@ -233,7 +233,7 @@ in
       grim
       slurp
       wl-clipboard
-      nextcloud-client
+      #nextcloud-client
       kdePackages.filelight
       kdePackages.kate
       kdePackages.ksystemstats

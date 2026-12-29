@@ -6,6 +6,7 @@
   waydroid-script,
   waydroid-nvidia-nix,
   basalt-src,
+  comfyui-nix,
   ...
 }:
 
@@ -153,6 +154,7 @@ in
 {
   imports = [
     #waydroid-nvidia-nix.nixosModules.waydroid-nvidia
+    comfyui-nix.nixosModules.default
     ../../modules/sops.nix
     ../../modules/systemd-backup-metrics.nix
   ];
@@ -297,6 +299,8 @@ in
     "d /media/large/restic 0755 root root -"
     "d /media/large/restic/eisen 0700 restic-eisen restic-eisen -"
     "d /var/lib/restic-receiver 0755 root root -"
+    "d /media/large/comfyui 0755 dan users -"
+    "d /media/large/comfyui/models 0755 dan users -"
   ];
   systemd.services.restic-receiver-permissions = {
     description = "Prepare the Fern restic receiver mount";
@@ -512,6 +516,34 @@ in
       '';
     };
   };
+
+  # http://localhost:8188 or http://fern:8188 over Tailscale. ComfyUI has no
+  # authentication and Fern's firewall is disabled, so don't bind the LAN.
+  services.comfyui = {
+    enable = true;
+    gpuSupport = "cuda";
+    enableManager = true;
+    listenAddress = "127.0.0.1,100.120.15.10";
+    user = "dan";
+    group = "users";
+  };
+  systemd.services.comfyui = {
+    # Shares the GPU and RAM with llama-swap; start by hand: systemctl start comfyui
+    wantedBy = lib.mkForce [ ];
+    # If the Tailscale address isn't assigned yet, Restart=on-failure retries.
+    wants = [ "tailscaled.service" ];
+    after = [ "tailscaled.service" ];
+    unitConfig.RequiresMountsFor = [ "/media/large/comfyui/models" ];
+    # Models live on the HDD; the venv, custom nodes and outputs stay on the SSD.
+    serviceConfig.BindPaths = [ "/media/large/comfyui/models:/var/lib/comfyui/models" ];
+  };
+  nix.settings = {
+    substituters = [ "https://comfyui.cachix.org" ];
+    trusted-public-keys = [
+      "comfyui.cachix.org-1:33mf9VzoIjzVbp0zwj+fT51HG0y31ZTK3nzYZAX0rec="
+    ];
+  };
+
   services.forgejo-runner.instances.fern = {
     enable = true;
     settings = {

@@ -59,6 +59,8 @@
       url = "github:jesdga95/basalt/9b108f0ff2d6a756d18eb8d8ea1224cd489c5228";
       flake = false;
     };
+    # Keeps its own nixpkgs so the CUDA build matches comfyui.cachix.org.
+    comfyui-nix.url = "github:utensils/comfyui-nix";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # pcb2gcode was removed from unstable along with its GTK2-based gerbv dependency.
     nixpkgs-pcb.url = "https://channels.nixos.org/nixos-25.11/nixexprs.tar.xz";
